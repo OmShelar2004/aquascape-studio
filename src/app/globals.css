@@ -1,0 +1,2 @@
+@import "tailwindcss";
+:root{--ink:#eaf1ea;--muted:#91a294;--panel:#102019;--deep:#08130f;--leaf:#a8d46c;--line:rgba(220,239,216,.12)}*{box-sizing:border-box}body{margin:0;background:var(--deep);color:var(--ink);font-family:Arial,Helvetica,sans-serif}button,input{font:inherit}button{cursor:pointer}.grain{background-image:radial-gradient(rgba(255,255,255,.06) .7px,transparent .8px);background-size:5px 5px}.card{border:1px solid var(--line);background:linear-gradient(135deg,rgba(27,50,38,.82),rgba(10,21,16,.86));box-shadow:0 24px 60px rgba(0,0,0,.22)}

@@ -1,0 +1,1 @@
+import {Nav} from '@/components/layout/nav';export default function Page(){return <main><Nav/><section style={{padding:'10vh 8vw'}}><h1>Material library</h1><p style={{color:'#9cad9f'}}>The editor currently includes a procedural Dragon Stone demonstration asset. Plants, woods, substrates, and further hardscape assets are staged for catalogue integration.</p></section></main>}

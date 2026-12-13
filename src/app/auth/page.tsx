@@ -1,0 +1,1 @@
+import {Nav} from '@/components/layout/nav';export default function Page(){return <main><Nav/><section style={{padding:'10vh 8vw'}}><h1>Authentication</h1><p style={{color:'#9cad9f'}}>Supabase Authentication is the planned provider. Until it is configured, this app operates in local demo mode.</p></section></main>}

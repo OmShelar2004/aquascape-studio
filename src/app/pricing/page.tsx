@@ -1,0 +1,1 @@
+import {Nav} from '@/components/layout/nav';export default function Page(){return <main><Nav/><section style={{padding:'10vh 8vw'}}><h1>Pricing</h1><p style={{color:'#9cad9f'}}>Pricing will be defined after the project collaboration and cloud library milestones.</p></section></main>}

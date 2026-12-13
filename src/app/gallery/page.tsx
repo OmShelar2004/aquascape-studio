@@ -1,0 +1,1 @@
+import {Nav} from '@/components/layout/nav';export default function Page(){return <main><Nav/><section style={{padding:'10vh 8vw'}}><h1>Community gallery</h1><p style={{color:'#9cad9f'}}>A curated gallery is planned for a future release.</p></section></main>}

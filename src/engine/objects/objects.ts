@@ -1,0 +1,121 @@
+import type { Aquarium, SceneObject, Vec3 } from '@/types/design';
+import { getAsset } from '@/assets/catalogue';
+import { getShapePoints } from '@/assets/shapes';
+import { interior } from '@/engine/aquarium/aquarium';
+import { fitInside, measureExtents } from '@/engine/aquarium/bounds';
+
+export type Placement = Partial<Pick<SceneObject, 'position' | 'rotation' | 'scale'>>;
+
+export const sizeLimits = { min: 0.25, max: 4 } as const;
+const RESTING_TOLERANCE = 0.05;
+
+export const extentsOf = (o: Pick<SceneObject, 'assetId' | 'dimensions' | 'rotation' | 'scale'>) =>
+  measureExtents(getShapePoints(o.assetId, o.dimensions), o.rotation, o.scale);
+
+/** Gap between the lowest point of an object and the inside floor. */
+export const heightAboveFloor = (o: SceneObject) => o.position[1] + extentsOf(o).min[1];
+
+export const fitsAquarium = (o: SceneObject, aquarium: Aquarium) =>
+  fitInside(o.position, extentsOf(o), aquarium).fits;
+
+/** Wraps to (-180, 180] so inspector values stay readable. */
+export const normaliseDegrees = (value: number) => {
+  const wrapped = ((((value + 180) % 360) + 360) % 360) - 180;
+  return wrapped === -180 ? 180 : wrapped;
+};
+
+/**
+ * The single way an object's placement changes. Keeps it inside the glass, and keeps an object
+ * that was standing on the floor standing there when it is turned or resized.
+ */
+export function place(object: SceneObject, change: Placement, aquarium: Aquarium): SceneObject {
+  const next: SceneObject = { ...object, ...change };
+  if (change.rotation) next.rotation = change.rotation.map(normaliseDegrees) as Vec3;
+  if (change.scale) {
+    next.scale = change.scale.map((s) =>
+      Math.max(sizeLimits.min, Math.min(sizeLimits.max, s)),
+    ) as Vec3;
+  }
+  const extents = extentsOf(next);
+  let position = next.position;
+  if (!change.position && Math.abs(heightAboveFloor(object)) < RESTING_TOLERANCE) {
+    position = [position[0], -extents.min[1], position[2]];
+  }
+  return { ...next, position: fitInside(position, extents, aquarium).position };
+}
+
+export function restOnFloor(object: SceneObject, aquarium: Aquarium): SceneObject {
+  const [x, , z] = object.position;
+  return place(object, { position: [x, -extentsOf(object).min[1], z] }, aquarium);
+}
+
+/** Finds clear floor nearest the centre, or the centre if the floor is full. */
+function clearFloorPosition(object: SceneObject, others: SceneObject[], aquarium: Aquarium): Vec3 {
+  const own = extentsOf(object);
+  const space = interior(aquarium);
+  const y = -own.min[1];
+  const occupied = others.map((o) => ({ o, e: extentsOf(o) }));
+  const isClear = (x: number, z: number) =>
+    occupied.every(
+      ({ o, e }) =>
+        x + own.max[0] <= o.position[0] + e.min[0] ||
+        x + own.min[0] >= o.position[0] + e.max[0] ||
+        z + own.max[2] <= o.position[2] + e.min[2] ||
+        z + own.min[2] >= o.position[2] + e.max[2],
+    );
+  const candidates: [number, number][] = [];
+  const step = 2;
+  for (let x = space.min[0] - own.min[0]; x <= space.max[0] - own.max[0]; x += step)
+    for (let z = space.min[2] - own.min[2]; z <= space.max[2] - own.max[2]; z += step)
+      candidates.push([x, z]);
+  candidates.push([0, 0]);
+  candidates.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const [x, z] = candidates.find(([cx, cz]) => isClear(cx, cz)) ?? [0, 0];
+  return [x, y, z];
+}
+
+export function createObject(
+  assetId: string,
+  others: SceneObject[],
+  aquarium: Aquarium,
+): SceneObject | null {
+  const asset = getAsset(assetId);
+  if (!asset?.placeable) return null;
+  const draft: SceneObject = {
+    id: crypto.randomUUID(),
+    assetId,
+    name: uniqueName(asset.name, others),
+    category: asset.category,
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: [...asset.defaultScale],
+    dimensions: [...asset.dimensions],
+    visible: true,
+    locked: false,
+  };
+  return place(draft, { position: clearFloorPosition(draft, others, aquarium) }, aquarium);
+}
+
+export function duplicateObject(
+  source: SceneObject,
+  others: SceneObject[],
+  aquarium: Aquarium,
+): SceneObject {
+  const copy: SceneObject = {
+    ...source,
+    id: crypto.randomUUID(),
+    name: uniqueName(source.name.replace(/ \d+$/, ''), others),
+    locked: false,
+    visible: true,
+  };
+  const [x, , z] = clearFloorPosition(copy, others, aquarium);
+  return place(copy, { position: [x, source.position[1], z] }, aquarium);
+}
+
+function uniqueName(base: string, others: SceneObject[]) {
+  const taken = new Set(others.map((o) => o.name));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}

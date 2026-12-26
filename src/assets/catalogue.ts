@@ -1,12 +1,86 @@
-import type { Vec3 } from '@/types/design';
-export type AssetCategory = 'hardscape'|'driftwood'|'plants'|'substrates';
-export type AssetDefinition = {id:string;name:string;category:AssetCategory;thumbnail:string;modelPath?:string;dimensions:Vec3;defaultScale:Vec3;material:string;status:'procedural'|'placeholder'|'model'};
+import type { AssetCategory, Vec3 } from '@/types/design';
+
+export type AssetStatus =
+  /** Generated stand-in shape at the listed size. Not a scan or an artist-made model. */
+  | 'stand-in'
+  /** Production GLB at `modelPath`. */
+  | 'model';
+
+export type AssetDefinition = {
+  id: string;
+  name: string;
+  category: AssetCategory;
+  /** Length (x), height (y), depth (z) in centimetres at scale 1. */
+  dimensions: Vec3;
+  defaultScale: Vec3;
+  material: string;
+  status: AssetStatus;
+  /** False for materials that are spread as a layer, not placed as an object. */
+  placeable: boolean;
+  modelPath?: string;
+};
+
 export const assetCatalogue: AssetDefinition[] = [
- {id:'dragon-stone',name:'Dragon Stone',category:'hardscape',thumbnail:'◈',dimensions:[16,13,18],defaultScale:[1,1,1],material:'Porous calcareous rock',status:'procedural'},
- {id:'seiryu-stone',name:'Seiryu Stone',category:'hardscape',thumbnail:'◈',dimensions:[18,14,22],defaultScale:[1,1,1],material:'Layered stone',status:'placeholder'},
- {id:'ohko-stone',name:'Ohko Stone',category:'hardscape',thumbnail:'◈',dimensions:[15,12,17],defaultScale:[1,1,1],material:'Porous clay rock',status:'placeholder'},
- {id:'spider-wood',name:'Spider Wood',category:'driftwood',thumbnail:'⌁',dimensions:[28,14,20],defaultScale:[1,1,1],material:'Driftwood',status:'placeholder'},
- {id:'anubias',name:'Anubias',category:'plants',thumbnail:'✦',dimensions:[10,10,12],defaultScale:[1,1,1],material:'Live plant',status:'placeholder'},
- {id:'aquasoil',name:'Aquasoil',category:'substrates',thumbnail:'●',dimensions:[1,1,1],defaultScale:[1,1,1],material:'Nutrient soil',status:'placeholder'},
+  {
+    id: 'dragon-stone',
+    name: 'Dragon Stone',
+    category: 'hardscape',
+    dimensions: [16, 13, 18],
+    defaultScale: [1, 1, 1],
+    material: 'Clay-rich rock, deeply pitted',
+    status: 'stand-in',
+    placeable: true,
+  },
+  {
+    id: 'seiryu-stone',
+    name: 'Seiryu Stone',
+    category: 'hardscape',
+    dimensions: [18, 14, 12],
+    defaultScale: [1, 1, 1],
+    material: 'Blue-grey limestone, sharp ridges',
+    status: 'stand-in',
+    placeable: true,
+  },
+  {
+    id: 'ohko-stone',
+    name: 'Ohko Stone',
+    category: 'hardscape',
+    dimensions: [15, 9, 12],
+    defaultScale: [1, 1, 1],
+    material: 'Clay-rich rock, low and layered',
+    status: 'stand-in',
+    placeable: true,
+  },
+  {
+    id: 'spider-wood',
+    name: 'Spider Wood',
+    category: 'driftwood',
+    dimensions: [28, 17, 20],
+    defaultScale: [1, 1, 1],
+    material: 'Azalea root, thin branches',
+    status: 'stand-in',
+    placeable: true,
+  },
+  {
+    id: 'anubias',
+    name: 'Anubias',
+    category: 'plants',
+    dimensions: [12, 10, 12],
+    defaultScale: [1, 1, 1],
+    material: 'Live plant, attaches to hardscape',
+    status: 'stand-in',
+    placeable: true,
+  },
+  {
+    id: 'aquasoil',
+    name: 'Aquasoil',
+    category: 'substrates',
+    dimensions: [1, 1, 1],
+    defaultScale: [1, 1, 1],
+    material: 'Nutrient soil',
+    status: 'stand-in',
+    placeable: false,
+  },
 ];
-export const getAsset = (id:string) => assetCatalogue.find(asset => asset.id === id);
+
+export const getAsset = (id: string) => assetCatalogue.find((asset) => asset.id === id);

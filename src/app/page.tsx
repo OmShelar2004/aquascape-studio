@@ -1,2 +1,71 @@
-import Link from 'next/link';import {Nav} from '@/components/layout/nav';
-export default function Home(){return <main className="grain" style={{minHeight:'100vh',background:'radial-gradient(circle at 75% 20%,#274d36 0,transparent 33%),#08130f'}}><Nav/><section style={{maxWidth:1120,margin:'72px auto',padding:'0 5vw',display:'grid',gridTemplateColumns:'1.05fr .95fr',gap:56,alignItems:'center'}}><div><p style={{color:'#a8d46c',letterSpacing:3,fontSize:12}}>DIGITAL AQUASCAPING WORKSPACE</p><h1 style={{fontSize:'clamp(48px,7vw,86px)',lineHeight:.96,letterSpacing:'-.07em',margin:'18px 0'}}>Make every<br/>scape feel <i style={{fontWeight:400,color:'#c9dc8c'}}>possible.</i></h1><p style={{color:'#aebdb0',fontSize:18,lineHeight:1.6,maxWidth:520}}>Plan a tank with dimensional accuracy, compose hardscape in 3D, and take a practical blueprint to the glass.</p><div style={{display:'flex',gap:14,marginTop:34}}><Link href="/editor/new" style={{padding:'14px 22px',background:'#a8d46c',color:'#102019',fontWeight:800,textDecoration:'none',borderRadius:4}}>Start a new scape</Link><Link href="/dashboard" style={{padding:'14px 22px',border:'1px solid #52705a',color:'#dce8dc',textDecoration:'none',borderRadius:4}}>View dashboard</Link></div></div><div className="card" style={{height:440,borderRadius:14,position:'relative',overflow:'hidden',padding:28}}><div style={{position:'absolute',inset:30,border:'5px solid rgba(198,234,221,.48)',borderTop:'1px solid rgba(240,255,250,.75)',background:'linear-gradient(#3d8e98aa 0 58%,#2c2118 58%)',transform:'perspective(700px) rotateY(-9deg) rotateX(5deg)',boxShadow:'inset 0 0 50px #164c4f,0 30px 70px #000'}}/><div style={{position:'absolute',bottom:62,left:'28%',width:180,height:100,background:'#425d42',clipPath:'polygon(0 100%,18% 40%,36% 65%,55% 10%,75% 55%,100% 30%,85% 100%)',opacity:.94}}/><p style={{position:'absolute',bottom:20,left:25,color:'#a8d46c',fontSize:12,letterSpacing:2}}>COMPOSE · VISUALIZE · BUILD</p></div></section></main>}
+import Link from 'next/link';
+import { Nav } from '@/components/layout/nav';
+import { sampleDesign } from '@/components/projects/sample-design';
+import { buttonClass } from '@/components/ui/button';
+import { LazyTankCanvas } from '@/editor/3d/lazy-tank-canvas';
+
+const steps = [
+  {
+    title: 'Enter your tank',
+    text: 'Type its length, width, height, glass and water level, or start from a common size. The 3D tank redraws to match.',
+  },
+  {
+    title: 'Arrange the stone',
+    text: 'Add stone, wood and plants, then move, turn and resize them. Nothing can end up outside the glass.',
+  },
+  {
+    title: 'Read off the measurements',
+    text: 'Select any piece to see how far it sits from each pane, then place the real one with a ruler.',
+  },
+];
+
+export default function Home() {
+  return (
+    <main>
+      <div className="room flex min-h-dvh flex-col">
+        <Nav />
+        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5 px-5 pt-6 sm:px-8">
+          <h1 className="max-w-2xl text-5xl leading-[1.05] sm:text-6xl">
+            Build the scape before you buy the stone
+          </h1>
+          <div className="grid max-w-sm gap-4">
+            <p className="text-lichen">
+              Plan your aquarium in 3D at real centimetre scale, then recreate it in the glass.
+            </p>
+            <Link href="/create" className={buttonClass('primary', 'h-11 justify-self-start px-5')}>
+              New design
+            </Link>
+          </div>
+        </div>
+        <div
+          role="img"
+          aria-label="A 60 cm sample tank with stone, driftwood and plants. Drag to turn it."
+          className="relative min-h-96 flex-1"
+        >
+          <div className="absolute inset-0">
+            <LazyTankCanvas document={sampleDesign} />
+          </div>
+        </div>
+      </div>
+      <section className="grid gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_2fr]">
+        <h2 className="text-4xl">From measurements to a planted tank</h2>
+        <ol className="grid gap-8 border-l border-line pl-8">
+          {steps.map(({ title, text }, i) => (
+            <li key={title} className="grid grid-cols-[2rem_1fr]">
+              <span aria-hidden className="font-display text-2xl text-ochre">
+                {i + 1}
+              </span>
+              <div>
+                <h3 className="text-lg font-semibold">{title}</h3>
+                <p className="max-w-lg text-lichen">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <footer className="border-t border-line px-5 py-8 text-sm text-lichen sm:px-8">
+        Designs are saved in your own browser. Stone, wood and plants are stand-in shapes for now.
+      </footer>
+    </main>
+  );
+}

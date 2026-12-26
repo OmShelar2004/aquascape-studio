@@ -1,15 +1,33 @@
 # Aquascape Studio
 
-A dimensional, browser-first aquascaping workspace. The MVP has a polished landing/dashboard, a React Three Fiber aquarium whose geometry follows centimetre-based dimensions, a procedural Dragon Stone, 2D top-view foundation, transform controls, undo/redo, and local demo persistence.
+Plan an aquascape in 3D at real centimetre scale, then recreate it in the glass.
 
-## Run locally
+## Run it
 
-`npm install` then `npm run dev`. Use `npm run typecheck`, `npm run lint`, and `npm run build` before release.
+```bash
+npm install
+npm run dev
+```
 
-## Environment and Supabase
+Open http://localhost:3000. No account or environment variables are needed; designs are saved in your browser.
 
-Copy `.env.example` to `.env.local` and provide `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` when Supabase is configured. Apply `supabase/migrations/0001_initial_schema.sql` in the Supabase SQL editor or with the Supabase CLI. The app is intentionally usable without these values; designs save to browser localStorage instead of claiming cloud persistence.
+Before committing, run `npm run check` (types, lint, tests, build) and `npm run format`.
 
-## Known MVP boundaries
+## Where things are
 
-Only Dragon Stone has interactive 3D rendering; the rest of the catalogue and Supabase client services are future work. Camera presets, model import/export, object rotation/scale gizmo modes, and full Konva editor remain the next milestone.
+| Folder | Holds |
+| --- | --- |
+| `src/engine` | Tank maths, placement rules, undo history. No React. |
+| `src/store` | Editor state (Zustand) |
+| `src/storage` | Saving designs |
+| `src/assets` | Catalogue and generated stand-in shapes |
+| `src/editor/3d` | The 3D viewport |
+| `src/components` | Interface |
+
+## Editor shortcuts
+
+`W` move, `E` turn, `R` resize, `F` fit view, `Esc` deselect, `Delete` delete, `Ctrl+D` duplicate, `Ctrl+Z` undo, `Ctrl+Shift+Z` redo.
+
+## Status
+
+See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for what works, what is missing and what comes next. Supabase is not connected yet; do not apply the migration in `supabase/` until it is corrected in Milestone 7.

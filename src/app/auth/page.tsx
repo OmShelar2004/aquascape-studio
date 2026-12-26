@@ -1,1 +1,12 @@
-import {Nav} from '@/components/layout/nav';export default function Page(){return <main><Nav/><section style={{padding:'10vh 8vw'}}><h1>Authentication</h1><p style={{color:'#9cad9f'}}>Supabase Authentication is the planned provider. Until it is configured, this app operates in local demo mode.</p></section></main>}
+import type { Metadata } from 'next';
+import { PlannedPage } from '@/components/layout/nav';
+
+export const metadata: Metadata = { title: 'Accounts' };
+
+export default function Page() {
+  return (
+    <PlannedPage title="Accounts">
+      Accounts aren’t available yet. You can design without one; your work is saved in this browser.
+    </PlannedPage>
+  );
+}

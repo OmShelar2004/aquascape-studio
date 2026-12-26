@@ -1,1 +1,6 @@
-import {Studio} from '@/components/editor/studio';export default function NewEditor(){return <Studio/>}
+import { redirect } from 'next/navigation';
+
+/** Old address of the editor. New designs start with the tank's measurements. */
+export default function NewEditorPage() {
+  redirect('/create');
+}

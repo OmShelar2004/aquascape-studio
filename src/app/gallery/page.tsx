@@ -1,1 +1,8 @@
-import {Nav} from '@/components/layout/nav';export default function Page(){return <main><Nav/><section style={{padding:'10vh 8vw'}}><h1>Community gallery</h1><p style={{color:'#9cad9f'}}>A curated gallery is planned for a future release.</p></section></main>}
+import type { Metadata } from 'next';
+import { PlannedPage } from '@/components/layout/nav';
+
+export const metadata: Metadata = { title: 'Community gallery' };
+
+export default function Page() {
+  return <PlannedPage title="Community gallery">Sharing designs isn’t available yet.</PlannedPage>;
+}

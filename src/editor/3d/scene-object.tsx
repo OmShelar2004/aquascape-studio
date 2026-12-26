@@ -1,16 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { getShapeGeometry } from '@/assets/shapes';
 import { extentsOf } from '@/engine/objects/objects';
 import type { SceneObject } from '@/types/design';
 import { CM, cmVecToM, degVecToRad } from '@/utils/units';
-
-/** Shared by every object: colour comes from the shape's own vertex colours. */
-const surface = new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.92,
-  side: THREE.DoubleSide,
-});
+import { Model } from './model';
 
 type Props = {
   object: SceneObject;
@@ -34,15 +27,7 @@ export function SceneObjectMesh({ object, onSelect, groupRef }: Props) {
         })
       }
     >
-      <mesh
-        geometry={getShapeGeometry(object.assetId, object.dimensions)}
-        material={surface}
-        scale={CM}
-        castShadow
-        receiveShadow
-        // Geometry and material are shared, so unmounting one copy must not free them.
-        dispose={null}
-      />
+      <Model assetId={object.assetId} dimensions={object.dimensions} />
     </group>
   );
 }

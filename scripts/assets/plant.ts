@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { seededRandom } from './noise';
+import type { Surface } from './surface.ts';
+import { seededRandom } from './noise.ts';
 
 /** A folded, pointed-oval leaf blade on a thin stalk. */
 function leaf(length: number, width: number, stalk: number) {
@@ -41,7 +42,7 @@ function leaf(length: number, width: number, stalk: number) {
   return whole;
 }
 
-export function buildAnubias(seed: number): THREE.BufferGeometry {
+export function buildAnubias(seed: number): Surface {
   const random = seededRandom(seed);
   const leaves: THREE.BufferGeometry[] = [];
   const count = 22;
@@ -54,5 +55,12 @@ export function buildAnubias(seed: number): THREE.BufferGeometry {
   }
   const geometry = mergeGeometries(leaves);
   geometry.computeVertexNormals();
-  return geometry;
+  return {
+    positions: new Float32Array(geometry.attributes.position.array),
+    normals: new Float32Array(geometry.attributes.normal.array),
+    colors: new Float32Array(geometry.attributes.color.array),
+    indices: new Uint32Array(geometry.index!.array),
+    roughness: 0.6,
+    doubleSided: true,
+  };
 }

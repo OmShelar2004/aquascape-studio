@@ -43,6 +43,8 @@ type EditorState = {
   setAquarium: (patch: Partial<Aquarium>) => void;
   renameDesign: (name: string) => void;
   addAsset: (assetId: string) => void;
+  /** Adds an object that has already been positioned, as when one is dropped into the tank. */
+  addObject: (object: SceneObject) => void;
   placeObject: (id: string, change: Placement) => void;
   dropToFloor: (id: string) => void;
   renameObject: (id: string, name: string) => void;
@@ -150,7 +152,10 @@ export const useEditorStore = create<EditorState>((set, get) => {
     addAsset: (assetId) => {
       const { document } = get();
       const object = document && createObject(assetId, document.objects, document.aquarium);
-      if (!object) return;
+      if (object) get().addObject(object);
+    },
+
+    addObject: (object) => {
       edit((d) => ({ ...d, objects: [...d.objects, object] }));
       set({ selectedId: object.id });
     },

@@ -37,3 +37,25 @@ export function fbm(x: number, y: number, z: number, seed: number, octaves = 4) 
   }
   return sum;
 }
+
+/** Distance to the nearest and second-nearest scattered point. Makes holes, cells and creases. */
+export function worley(x: number, y: number, z: number, seed: number): [number, number] {
+  const [xi, yi, zi] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+  let near = 9;
+  let next = 9;
+  for (let i = -1; i <= 1; i++)
+    for (let j = -1; j <= 1; j++)
+      for (let k = -1; k <= 1; k++) {
+        const [a, b, c] = [xi + i, yi + j, zi + k];
+        const dx = a + hash(a, b, c, seed) - x;
+        const dy = b + hash(a, b, c, seed + 1013) - y;
+        const dz = c + hash(a, b, c, seed + 2027) - z;
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d < near) [near, next] = [d, near];
+        else if (d < next) next = d;
+      }
+  return [Math.sqrt(near), Math.sqrt(next)];
+}
+
+export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+export const smoothstep = (a: number, b: number, v: number) => smooth(clamp01((v - a) / (b - a)));

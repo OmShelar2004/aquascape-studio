@@ -64,7 +64,8 @@ export default function Home() {
         </ol>
       </section>
       <footer className="border-t border-line px-5 py-8 text-sm text-lichen sm:px-8">
-        Designs are saved in your own browser. Stone, wood and plants are stand-in shapes for now.
+        Designs are saved in your own browser. The stone, wood and plant models are generated, not
+        scanned from real pieces.
       </footer>
     </main>
   );

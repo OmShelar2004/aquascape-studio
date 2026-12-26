@@ -62,7 +62,7 @@ export function Editor({ projectId }: { projectId: string }) {
   return (
     <main className="grid h-dvh grid-rows-[auto_1fr] overflow-hidden">
       <TopBar name={design.name} />
-      <div className="grid min-h-0 grid-rows-[52%_auto_1fr] lg:grid-cols-[17rem_1fr_19rem] lg:grid-rows-1">
+      <div className="grid min-h-0 grid-rows-[52%_auto_1fr] lg:grid-cols-[19rem_1fr_19rem] lg:grid-rows-1">
         <aside
           className={`${panel} border-line lg:border-r ${mobilePanel === 'library' ? '' : 'max-lg:hidden'}`}
         >

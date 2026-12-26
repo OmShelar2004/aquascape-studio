@@ -7,6 +7,7 @@ import type { CameraView } from '@/store/editor-store';
 import type { Aquarium, DesignDocument } from '@/types/design';
 import { cmToM } from '@/utils/units';
 import { CameraRig } from './camera-rig';
+import { DropGhost } from './drop-ghost';
 import { Gizmo } from './gizmo';
 import { Rulers } from './rulers';
 import { SceneObjectMesh, SelectionBox } from './scene-object';
@@ -113,6 +114,7 @@ export function TankCanvas({
             }
           />
         ))}
+      {onSelect && <DropGhost />}
       {onSelect && selected && <SelectionBox object={selected} />}
       {onSelect && selected && !selected.locked && target?.id === selected.id && (
         <Gizmo

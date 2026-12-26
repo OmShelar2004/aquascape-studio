@@ -83,8 +83,8 @@ describe('editing', () => {
     expect(first().position[0]).toBeLessThan(far - 8);
   });
 
-  it('does not place layer materials as objects', () => {
-    state().addAsset('aquasoil');
+  it('ignores assets it does not know', () => {
+    state().addAsset('moon-rock');
     expect(state().document!.objects).toHaveLength(0);
   });
 });

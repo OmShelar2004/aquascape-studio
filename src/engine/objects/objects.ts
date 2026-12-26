@@ -1,16 +1,19 @@
 import type { Aquarium, SceneObject, Vec3 } from '@/types/design';
 import { getAsset } from '@/assets/catalogue';
-import { getShapePoints } from '@/assets/shapes';
+import { getOutline } from '@/assets/models';
 import { interior } from '@/engine/aquarium/aquarium';
 import { fitInside, measureExtents } from '@/engine/aquarium/bounds';
 
 export type Placement = Partial<Pick<SceneObject, 'position' | 'rotation' | 'scale'>>;
 
+/** A place on the tank floor, in centimetres from its centre. */
+export type FloorPoint = { across: number; forward: number };
+
 export const sizeLimits = { min: 0.25, max: 4 } as const;
 const RESTING_TOLERANCE = 0.05;
 
 export const extentsOf = (o: Pick<SceneObject, 'assetId' | 'dimensions' | 'rotation' | 'scale'>) =>
-  measureExtents(getShapePoints(o.assetId, o.dimensions), o.rotation, o.scale);
+  measureExtents(getOutline(o.assetId, o.dimensions), o.rotation, o.scale);
 
 /** Gap between the lowest point of an object and the inside floor. */
 export const heightAboveFloor = (o: SceneObject) => o.position[1] + extentsOf(o).min[1];
@@ -78,9 +81,11 @@ export function createObject(
   assetId: string,
   others: SceneObject[],
   aquarium: Aquarium,
+  /** Where on the floor to stand it. Left out, it goes on clear floor near the middle. */
+  at?: FloorPoint,
 ): SceneObject | null {
   const asset = getAsset(assetId);
-  if (!asset?.placeable) return null;
+  if (!asset) return null;
   const draft: SceneObject = {
     id: crypto.randomUUID(),
     assetId,
@@ -93,7 +98,10 @@ export function createObject(
     visible: true,
     locked: false,
   };
-  return place(draft, { position: clearFloorPosition(draft, others, aquarium) }, aquarium);
+  const position: Vec3 = at
+    ? [at.across, -extentsOf(draft).min[1], at.forward]
+    : clearFloorPosition(draft, others, aquarium);
+  return place(draft, { position }, aquarium);
 }
 
 export function duplicateObject(

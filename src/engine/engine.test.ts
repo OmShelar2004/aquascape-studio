@@ -1,7 +1,9 @@
+import { existsSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { assetCatalogue } from '@/assets/catalogue';
-import { getShapeGeometry, getShapePoints } from '@/assets/shapes';
+import { getOutline, modelUrl } from '@/assets/models';
+import { measureGlb } from '../../scripts/assets/glb';
 import type { SceneObject, Vec3 } from '@/types/design';
 import {
   aquariumPresets,
@@ -20,8 +22,6 @@ import {
   heightAboveFloor,
   place,
 } from './objects/objects';
-
-const placeable = assetCatalogue.filter((a) => a.placeable);
 
 function expectInside(o: SceneObject, aquarium = defaultAquarium) {
   const space = interior(aquarium);
@@ -54,39 +54,52 @@ describe('aquarium', () => {
   });
 });
 
-describe('asset shapes', () => {
-  it.each(placeable)('$name measures exactly its listed size', ({ id, dimensions }) => {
-    const e = measureExtents(getShapePoints(id, dimensions), [0, 0, 0], [1, 1, 1]);
-    dimensions.forEach((size, axis) => {
-      expect(e.max[axis] - e.min[axis]).toBeCloseTo(size, 3);
-      expect(e.max[axis]).toBeCloseTo(size / 2, 3);
-    });
+describe('models', () => {
+  it('has a licensed, measured model and a thumbnail for every asset', () => {
+    for (const asset of assetCatalogue) {
+      expect(existsSync(`public${asset.modelPath}`), asset.modelPath).toBe(true);
+      expect(existsSync(`public${asset.thumbnail}`), asset.thumbnail).toBe(true);
+      expect(asset.source.licence).not.toBe('');
+      expect(modelUrl(asset)).toMatch(/\?v=[0-9a-f]{8}$/);
+    }
+    expect(new Set(assetCatalogue.map((a) => a.id)).size).toBe(assetCatalogue.length);
   });
 
-  it('gives each asset its own geometry and shares it between copies', () => {
-    const shapes = placeable.map((a) => getShapeGeometry(a.id, a.dimensions));
-    expect(new Set(shapes).size).toBe(placeable.length);
-    expect(getShapeGeometry(placeable[0].id, placeable[0].dimensions)).toBe(shapes[0]);
+  it('knows where the real mesh reaches at any angle, to within half a millimetre', async () => {
+    const turns: Vec3[] = [
+      [0, 0, 0],
+      [33, -71, 128],
+      [-140, 12, 57],
+      [90, 45, 5],
+    ];
+    for (const asset of assetCatalogue) {
+      const { points } = await measureGlb(`public${asset.modelPath}`);
+      for (const turn of turns) {
+        const real = measureExtents(points, turn, [1, 1, 1]);
+        const known = measureExtents(getOutline(asset.id, asset.dimensions), turn, [1, 1, 1]);
+        for (let axis = 0; axis < 3; axis++) {
+          expect(Math.abs(real.min[axis] - known.min[axis]), asset.id).toBeLessThan(0.05);
+          expect(Math.abs(real.max[axis] - known.max[axis]), asset.id).toBeLessThan(0.05);
+        }
+      }
+    }
   });
 });
 
 describe('bounds', () => {
-  it('measures rotated shapes the same way Three.js draws them', () => {
-    const { id, dimensions } = placeable[0];
-    const rotation: Vec3 = [33, -71, 128];
-    const scale: Vec3 = [1.4, 1.4, 1.4];
-    const mesh = new THREE.Mesh(getShapeGeometry(id, dimensions));
-    mesh.rotation.set(...(rotation.map(THREE.MathUtils.degToRad) as Vec3));
-    mesh.scale.set(...scale);
-    const box = new THREE.Box3().setFromObject(mesh, true);
-    const e = measureExtents(getShapePoints(id, dimensions), rotation, scale);
-    expect(e.min).toEqual(box.min.toArray().map((v) => expect.closeTo(v, 3)));
-    expect(e.max).toEqual(box.max.toArray().map((v) => expect.closeTo(v, 3)));
+  it('turns points the same way Three.js does', () => {
+    const point: Vec3 = [3, -5, 7];
+    const turn: Vec3 = [33, -71, 128];
+    const expected = new THREE.Vector3(...point).applyEuler(
+      new THREE.Euler(...(turn.map(THREE.MathUtils.degToRad) as Vec3)),
+    );
+    const { min } = measureExtents(point, turn, [1, 1, 1]);
+    min.forEach((v, axis) => expect(v).toBeCloseTo(expected.toArray()[axis], 6));
   });
 
   it('places every asset on the floor inside every preset it can fit', () => {
     for (const { aquarium } of aquariumPresets.slice(1))
-      for (const asset of placeable) {
+      for (const asset of assetCatalogue) {
         const o = createObject(asset.id, [], aquarium)!;
         expect(heightAboveFloor(o)).toBeCloseTo(0, 3);
         expect(o.assetId).toBe(asset.id);
@@ -116,6 +129,13 @@ describe('bounds', () => {
     expect(
       heightAboveFloor(place(raised, { rotation: [0, 30, 0] }, defaultAquarium)),
     ).toBeGreaterThan(5);
+  });
+
+  it('stands a dropped object where it was let go, and inside the glass', () => {
+    const near = createObject('lava-rock', [], defaultAquarium, { across: 12, forward: -4 })!;
+    expect([near.position[0], near.position[2]]).toEqual([12, -4]);
+    expect(heightAboveFloor(near)).toBeCloseTo(0, 3);
+    expectInside(createObject('lava-rock', [], defaultAquarium, { across: 900, forward: -900 })!);
   });
 
   it('puts new objects and copies on clear floor', () => {

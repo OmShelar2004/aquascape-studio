@@ -20,9 +20,14 @@ Before committing, run `npm run check` (types, lint, tests, build) and `npm run 
 | `src/engine` | Tank maths, placement rules, undo history. No React. |
 | `src/store` | Editor state (Zustand) |
 | `src/storage` | Saving designs |
-| `src/assets` | Catalogue and generated stand-in shapes |
+| `src/assets` | Catalogue of stone, wood and plants |
+| `public/assets` | GLB models and thumbnails |
+| `scripts/assets` | Makes and measures the models |
+| `e2e` | Browser tests |
 | `src/editor/3d` | The 3D viewport |
 | `src/components` | Interface |
+
+To add or replace a model, see [docs/ASSETS.md](docs/ASSETS.md).
 
 ## Editor shortcuts
 

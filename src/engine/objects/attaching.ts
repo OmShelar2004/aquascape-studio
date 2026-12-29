@@ -5,7 +5,8 @@ import { place } from './objects';
 
 /**
  * Plants aren't solid. One can be fixed to an exact spot on stone or wood, or rooted in the
- * ground, and its leaves may pass through what is around it. Fixed plants hold nothing up.
+ * ground, and its leaves may pass through what is around it. Wood can be woven: it stands in the
+ * ground and its branches pass between stones. Neither holds anything up.
  */
 
 /** `attachedTo` for a plant rooted in the ground instead of fixed to a piece. */
@@ -16,10 +17,19 @@ const ROOT_DEPTH = 0.3;
 /** Plants that grow fixed to stone or wood. */
 export const isEpiphyte = (assetId: string) => getAsset(assetId)?.growth?.epiphyte ?? false;
 
+export const canWeave = (o: Pick<SceneObject, 'category'>) => o.category === 'driftwood';
+export const isWoven = (o: SceneObject) => canWeave(o) && o.attachedTo === GROUND;
+export const woven = (o: SceneObject): SceneObject => ({
+  ...detached(o),
+  attachedTo: GROUND,
+  raised: false,
+});
+
 export function detached(o: SceneObject): SceneObject {
   if (!o.attachedTo) return o;
   const next = { ...o };
   delete next.attachedTo;
+  delete next.lift;
   return next;
 }
 

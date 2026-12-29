@@ -336,7 +336,8 @@ test('fixes a plant to the spot pointed at, and moves it with its stone', async 
   // On the face of the stone, not lifted to the top of it.
   expect(Math.abs((await height()) - 9)).toBeLessThan(1.5);
 
-  // Dragged a little way up, it goes up by as much.
+  // Dragged a little way up, it goes up by as much. Let it be drawn first.
+  await settled(page);
   const from = at(0, 14);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -352,6 +353,54 @@ test('fixes a plant to the spot pointed at, and moves it with its stone', async 
   const after = (await settled(page)).objects;
   expect(after[1].position[0] - before[1].position[0]).toBeCloseTo(12, 1);
   expect(after[1].position[1]).toBeCloseTo(before[1].position[1], 1);
+  expect(problems).toEqual([]);
+});
+
+test('weaves wood between stones by dragging, and lays it on top when asked', async ({ page }) => {
+  await field(page, 'Height').fill('60');
+  await field(page, 'Height').press('Enter');
+  await card(page, 'Dragon Stone, tall').click();
+  const { at, scale } = await frontView(page, { length: 60, height: 60, glass: 0.6 });
+  await dragCard(page, 'Branch Wood, fork', at(0, 5));
+  await page.mouse.up();
+  await expect(page.getByRole('textbox', { name: 'Object name' })).toHaveValue('Branch Wood');
+  await expect(field(page, 'Off floor')).toHaveValue('0');
+
+  // Dragged from its thick end across the stone, it stays on the floor.
+  await field(page, 'Across').fill('-8');
+  await field(page, 'Across').press('Enter');
+  const weaving = page.getByRole('button', { name: /^Weav/ });
+  await expect(weaving).toHaveAttribute('aria-pressed', 'true');
+  await expect(field(page, 'Off floor')).toHaveValue('0');
+  await field(page, 'Off floor').fill('2');
+  await field(page, 'Off floor').press('Enter');
+  await expect(field(page, 'Off floor')).toHaveValue('2');
+  await expect(weaving).toHaveAttribute('aria-pressed', 'true');
+
+  await weaving.click();
+  await expect(weaving).toHaveAttribute('aria-pressed', 'false');
+  const shown = page.getByRole('combobox', { name: 'Rests on' }).locator('option:checked');
+  await expect(shown).toHaveText('Dragon Stone');
+  await weaving.click();
+  await expect(field(page, 'Off floor')).toHaveValue('0');
+
+  // Taken by a branch and dragged sideways in the front view.
+  const wood = async () => (await settled(page)).objects.find((o) => o.assetId === 'branch-wood')!;
+  const before = await wood();
+  for (let up = 2; up < 14; up += 0.5) {
+    const from = at(before.position[0] - 14, up);
+    await page.mouse.move(from.x, from.y);
+    await page.waitForTimeout(60);
+    const cursor = await page.locator('canvas').evaluate((c) => (c as HTMLElement).style.cursor);
+    if (cursor !== 'grab') continue;
+    await page.mouse.down();
+    await page.mouse.move(from.x + 6 * scale, from.y, { steps: 6 });
+    await page.mouse.up();
+    break;
+  }
+  const after = await wood();
+  expect(after.position[0] - before.position[0]).toBeCloseTo(6, 0);
+  expect(after.position[1]).toBeCloseTo(before.position[1], 1);
   expect(problems).toEqual([]);
 });
 

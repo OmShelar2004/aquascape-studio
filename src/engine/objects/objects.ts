@@ -131,7 +131,8 @@ export function duplicateObject(
     visible: true,
   };
   delete copy.groupId;
-  delete copy.attachedTo;
+  // `ground` holds for a copy too; a stone it was fixed to may not be where the copy is.
+  if (copy.attachedTo !== 'ground') delete copy.attachedTo;
   const beside: [number, number] = [source.position[0], source.position[2]];
   const [x, , z] = clearFloorPosition(copy, others, aquarium, beside);
   return place(copy, { position: [x, source.position[1], z] }, aquarium);

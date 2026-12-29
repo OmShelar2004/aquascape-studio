@@ -14,7 +14,8 @@ Last updated: 29 December 2026. Milestones 1 to 3 of 8 are complete, and the sub
 - **Groups:** group, ungroup, rename, hide and lock. Clicking a member selects the group; double-click it, or use the list, to adjust it alone.
 - **Direct handling:** take hold of any piece and drag it, with no need to select it first. It follows whatever surface is under the pointer, and scrolling turns it on the way. A quick bar under the tank turns, resizes, swaps shape, changes layer, copies and removes. Arrow keys nudge. Handles are still there for exact moves along one direction.
 - **Plants on hardscape:** Anubias is fixed to the exact spot pointed at on stone or wood, and moves, turns and resizes with it. Pointed at open ground, it roots there.
-- **Stacking:** stones and wood are solid and never sink into each other. A piece moved on to another climbs on top of it and carries along whatever stands on it. The inspector chooses what each piece rests on and moves it a layer up or down. With "Stack" off, pieces are kept side by side instead.
+- **Weaving wood:** wood added from the library stands in the substrate and passes between stones, instead of climbing on to them. "Off floor" pushes it into the sand or lifts it. The Weave button lays it on top of the stones instead.
+- **Stacking:** stones, and wood that isn't weaving, are solid and never sink into each other. A piece moved on to another climbs on top of it and carries along whatever stands on it. The inspector chooses what each piece rests on and moves it a layer up or down. With "Stack" off, pieces are kept side by side instead.
 - **Staying inside the glass:** checked against the real outline of the shape, after moving, turning, resizing or changing the tank.
 - **Undo and redo:** 100 steps. A whole drag is one step.
 - **Views:** 3D perspective, plus true orthographic front, side and top with centimetre rulers.
@@ -61,6 +62,8 @@ Last updated: 29 December 2026. Milestones 1 to 3 of 8 are complete, and the sub
 - An object too big for the tank is centred, flagged in the inspector, and may cross the glass.
 - Substrate slopes only from front to back: no side slopes, mounds or terraces. There is one path at most, always 1 cm lower than the ground beside it.
 - On a slope a piece sits at the average height of the ground under its foot, so it is pressed in on the high side.
+- Woven wood can pass straight through a stone, not only beside it: nothing stops the overlap. Stones can't rest on it.
+- Wood in ready-made layouts, and in older designs, lies on top of stones until Weave is turned on.
 - Leaves can pass through stone and wood, and a fixed plant does not tilt to match the surface. Nudged with the arrow keys, it can leave the surface.
 - Clicking a plant in the library, instead of dragging it, still stands it on the floor.
 - Locked pieces stay where they are when the substrate changes, so they can end up buried or held up.

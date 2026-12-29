@@ -8,11 +8,13 @@ import {
   RotateCcw,
   RotateCw,
   Shapes,
+  Spline,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
 import { assetCatalogue, getAsset } from '@/assets/catalogue';
 import { IconButton } from '@/components/ui/button';
+import { canWeave, isWoven } from '@/engine/objects/attaching';
 import { layersAt } from '@/engine/objects/stacking';
 import { SIZE_STEP, TURN_STEP, useEditorStore } from '@/store/editor-store';
 import type { DesignDocument } from '@/types/design';
@@ -35,7 +37,7 @@ export function QuickBar({ design }: { design: DesignDocument }) {
 }
 
 function Actions({ design, ids }: { design: DesignDocument; ids: string[] }) {
-  const { transform, moveLayer, duplicate, remove } = useEditorStore.getState();
+  const { transform, weave, moveLayer, duplicate, remove } = useEditorStore.getState();
   const [refused, setRefused] = useState(false);
   const chosen = design.objects.filter((o) => ids.includes(o.id));
   const locked = chosen.every((o) => o.locked);
@@ -44,6 +46,8 @@ function Actions({ design, ids }: { design: DesignDocument; ids: string[] }) {
   const shapes = assetCatalogue.filter((a) => a.family === family);
   const layers = single ? layersAt(single.id, design.objects) : [];
   const layer = layers.findIndex((o) => o.id === single?.id);
+  const wood = chosen.filter((o) => canWeave(o) && !o.locked);
+  const isWeaving = wood.length > 0 && wood.every(isWoven);
   const attempt = (done: boolean) => setRefused(!done);
 
   return (
@@ -89,6 +93,19 @@ function Actions({ design, ids }: { design: DesignDocument; ids: string[] }) {
             onClick={() => single && attempt(nextShape(single.id))}
           >
             <Shapes size={18} />
+          </IconButton>
+        )}
+        {wood.length > 0 && (
+          <IconButton
+            label={
+              isWeaving
+                ? 'Weaving between stones. Press to lay it on top of them'
+                : 'Weave between stones'
+            }
+            pressed={isWeaving}
+            onClick={() => attempt(weave(ids, !isWeaving))}
+          >
+            <Spline size={18} />
           </IconButton>
         )}
         {single && layers.length > 1 && (

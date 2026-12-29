@@ -51,8 +51,13 @@ export const sceneObjectSchema = z.object({
   locked: z.boolean(),
   /** Held above whatever is under it, rather than resting on it. */
   raised: z.boolean().optional(),
-  /** For plants: the id of the piece it is fixed to, or `ground` if rooted there. */
+  /**
+   * For plants: the id of the piece it is fixed to, or `ground` if rooted there. For wood,
+   * `ground` means it stands in the substrate and weaves between other pieces.
+   */
   attachedTo: z.string().min(1).optional(),
+  /** Centimetres that woven wood is held above where it would rest, or pushed in if negative. */
+  lift: finite.optional(),
   /** The group this object moves with. Groups don't nest. */
   groupId: z.string().min(1).optional(),
 });

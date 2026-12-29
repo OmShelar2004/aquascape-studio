@@ -11,7 +11,7 @@ import {
   type History,
 } from '@/engine/history/history';
 import { buildLayout, getLayout, type LayoutOptions } from '@/engine/layouts/layouts';
-import { attachedAt, detached, followHosts, GROUND } from '@/engine/objects/attaching';
+import { attachedAt, canWeave, followHosts, woven } from '@/engine/objects/attaching';
 import {
   duplicateObjects,
   groupObjects,
@@ -24,6 +24,7 @@ import {
   addToStack,
   bringToTop,
   findRoom,
+  heldThere,
   meetsOthers,
   moveLayer,
   placeInStack,
@@ -31,6 +32,8 @@ import {
   ridersOf,
   settle,
   settleIfPossible,
+  setWoven,
+  unlock,
 } from '@/engine/objects/stacking';
 import { refit, transformTogether, type Transform } from '@/engine/objects/together';
 import { projects } from '@/storage/browser-projects';
@@ -85,6 +88,8 @@ type EditorState = {
    * degrees about the vertical. Returns false if it can't go there.
    */
   attach: (id: string, to: string, point: Vec3, turn?: number) => boolean;
+  /** Lets wood pass between other pieces, or lays it on top of them. False if it can't fit. */
+  weave: (ids: string[], on: boolean) => boolean;
   /** Lets a raised object down on to whatever is under it. */
   lower: (id: string) => void;
   /** Puts an object directly on another, or on the floor. Returns false if it can't fit there. */
@@ -128,14 +133,10 @@ const isSamePlacement = (a: SceneObject, b: SceneObject) =>
     a.assetId === b.assetId &&
     a.raised === b.raised &&
     a.attachedTo === b.attachedTo &&
+    a.lift === b.lift &&
     (['position', 'rotation', 'scale'] as const).every((key) =>
       a[key].every((v, i) => Math.abs(v - b[key][i]) < 1e-6),
     ));
-
-const lifted = (o: SceneObject): SceneObject => ({
-  ...(o.attachedTo === GROUND ? detached(o) : o),
-  raised: undefined,
-});
 
 export const useEditorStore = create<EditorState>((set, get) => {
   /** Applies one user edit. Inside a gesture, edits build up into a single undo step. */
@@ -262,9 +263,9 @@ export const useEditorStore = create<EditorState>((set, get) => {
       // Nobody chose a spot, so only stack it if there's no floor for it either way round.
       const { objects, aquarium } = document;
       const sideways = place(object, { rotation: [0, 90, 0] }, aquarium);
-      get().addObject(
-        findRoom(object, objects, aquarium) ?? findRoom(sideways, objects, aquarium) ?? object,
-      );
+      const placed =
+        findRoom(object, objects, aquarium) ?? findRoom(sideways, objects, aquarium) ?? object;
+      get().addObject(canWeave(placed) ? woven(placed) : placed);
     },
 
     addObject: (object) => {
@@ -305,7 +306,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
         const isVertical = Math.abs(change.move?.[1] ?? 0) > 1e-4;
         const byId = new Map(
           // Whichever of them end up with nothing underneath are the ones being held up.
-          moved.map((o) => [o.id, isVertical ? lifted(o) : o]),
+          moved.map((o) => [o.id, isVertical ? heldThere(o, aquarium) : o]),
         );
         const after = objects.map((o) => byId.get(o.id) ?? o);
         if (!get().stacking && !change.resize && meetsOthers(objects, after, all)) return null;
@@ -324,6 +325,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
           aquarium,
         );
       }),
+    weave: (ids, on) => rearrange((objects, d) => setWoven(objects, ids, on, d.aquarium)),
     lower: (id) => editObject(id, (o) => (o.locked || !o.raised ? o : { ...o, raised: false })),
     putOn: (id, onId) => rearrange((objects, d) => putOn(objects, id, onId, d.aquarium)),
     moveLayer: (id, by) => rearrange((objects, d) => moveLayer(objects, id, by, d.aquarium)),
@@ -335,7 +337,13 @@ export const useEditorStore = create<EditorState>((set, get) => {
 
     setVisible: (ids, visible) =>
       editEach(ids, (o) => (o.visible === visible ? o : { ...o, visible })),
-    setLocked: (ids, locked) => editEach(ids, (o) => (o.locked === locked ? o : { ...o, locked })),
+    setLocked: (ids, locked) =>
+      locked
+        ? editEach(ids, (o) => (o.locked ? o : { ...o, locked }))
+        : edit((d) => {
+            const objects = unlock(d.objects, ids, d.aquarium);
+            return objects.some((o, i) => o !== d.objects[i]) ? { ...d, objects } : d;
+          }),
 
     duplicate: (ids) => {
       const { document } = get();

@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { isEpiphyte } from '@/engine/objects/attaching';
+import { getAsset } from '@/assets/catalogue';
+import { canWeave, isEpiphyte } from '@/engine/objects/attaching';
 import { useDragStore } from '@/store/drag-store';
 import { useEditorStore } from '@/store/editor-store';
 import { SceneObjectMesh, SelectionBox } from './scene-object';
@@ -24,7 +25,9 @@ export function DropGhost() {
         const hosts = visible.filter((o) => o.category !== 'plants').map((o) => o.id);
         const on = isPlant ? surfaceUnder(pointer, get(), hosts) : null;
         if (on) return { across: on.point[0], forward: on.point[2], on };
-        const pieces = stacking && !isPlant ? visible.map((o) => o.id) : [];
+        const asset = getAsset(assetId);
+        const climbs = stacking && !isPlant && !(asset && canWeave(asset));
+        const pieces = climbs ? visible.filter((o) => !o.attachedTo).map((o) => o.id) : [];
         const at = placeUnder(pointer, get(), pieces);
         return at && { across: at.across ?? 0, forward: at.forward ?? 0 };
       },

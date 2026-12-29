@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-peat: #1c1f1c;
+  --color-forest: #1e2d25;
+  --color-fern: #2b3f34;
+  --color-line: #3d5045;
+  --color-bone: #ece6d8;
+  --color-lichen: #a9b4a2;
+  --color-moss: #93b273;
+  --color-ochre: #d6a75a;
+  --color-rust: #e58f70;
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Marcellus', 'Palatino Linotype', serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-peat);
+    color: var(--color-bone);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ochre);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Light falling through water onto a dark room: the setting the tank sits in. */
+  .room {
+    background:
+      radial-gradient(ellipse 75% 60% at 50% 42%, #3c5549 0%, transparent 75%),
+      linear-gradient(#22302a, #181b18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

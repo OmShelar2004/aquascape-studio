@@ -6,6 +6,7 @@ import { modelUrl } from '@/assets/models';
 import { reportFailedModel, useModelStatus } from '@/store/model-status';
 import type { Vec3 } from '@/types/design';
 import { CM } from '@/utils/units';
+import { letLightThrough } from './leaf-light';
 
 /** Camera distance in metres beyond which the lighter version is drawn. */
 const FAR = 3;
@@ -35,6 +36,7 @@ function LoadedModel({ asset }: { asset: AssetDefinition }) {
       node.castShadow = true;
       node.receiveShadow = true;
     });
+    if (asset.category === 'plants') letLightThrough(copy);
     const near = copy.getObjectByName('LOD0');
     const far = copy.getObjectByName('LOD1');
     if (!near || !far) return copy;
@@ -42,7 +44,7 @@ function LoadedModel({ asset }: { asset: AssetDefinition }) {
     lod.addLevel(near, 0);
     lod.addLevel(far, FAR, 0.1);
     return lod;
-  }, [scene]);
+  }, [scene, asset.category]);
   return <primitive object={instance} dispose={null} />;
 }
 

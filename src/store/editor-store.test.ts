@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultAquarium } from '@/engine/aquarium/aquarium';
+import { rootOf } from '@/engine/objects/attaching';
 import { heightAboveFloor } from '@/engine/objects/objects';
 import { createBrowserProjects } from '@/storage/browser-projects';
 import type { DesignDocument } from '@/types/design';
@@ -102,6 +103,21 @@ describe('editing', () => {
     state().transform([before.id], { move: [9, 0, 0], turn: 30 });
     state().cancelGesture();
     expect(state().document).toBe(document);
+  });
+
+  it('roots a clicked plant, and keeps the root of a fixed one when its shape is swapped', () => {
+    state().addAsset('dragon-stone');
+    state().addAsset('rotala');
+    expect(state().document!.objects[1].attachedTo).toBe('ground');
+    expect(heightAboveFloor(state().document!.objects[1])).toBeCloseTo(0, 3);
+    state().addAsset('anubias');
+    const { id } = state().document!.objects[2];
+    expect(state().attach(id, first().id, [first().position[0], 10, 4])).toBe(true);
+    const root = rootOf(state().document!.objects[2]);
+    expect(state().swapShape(id, 'anubias-tall')).toBe(true);
+    const swapped = state().document!.objects[2];
+    expect(swapped.attachedTo).toBe(first().id);
+    rootOf(swapped).forEach((v, i) => expect(v).toBeCloseTo(root[i], 4));
   });
 
   it('ignores assets it does not know', () => {

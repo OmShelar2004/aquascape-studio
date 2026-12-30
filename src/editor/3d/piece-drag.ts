@@ -1,7 +1,7 @@
 import type { RootState, ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { turnAboutVertical } from '@/engine/aquarium/bounds';
-import { GROUND, isEpiphyte, isWoven, rootOf } from '@/engine/objects/attaching';
+import { GROUND, isEpiphyte, isInGround, rootOf } from '@/engine/objects/attaching';
 import { ridersOf } from '@/engine/objects/stacking';
 import { boundsOf, centreOf } from '@/engine/objects/together';
 import { TURN_STEP, useEditorStore } from '@/store/editor-store';
@@ -46,10 +46,10 @@ export function startPieceDrag(
     const moving = document.objects.filter((o) => selectedIds.includes(o.id) && !o.locked);
     const ids = moving.map((o) => o.id);
     const carried = [...ids, ...ridersOf(ids, document.objects, document.aquarium)];
-    // With stacking off, pieces go beside each other, so only the floor counts. Woven wood slides
-    // along the ground behind and between stones, and nothing rests on it.
+    // With stacking off, pieces go beside each other, so only the floor counts. Rooted plants and
+    // woven wood slide along the ground behind and between stones, and nothing rests on them.
     const others =
-      stacking && !moving.every(isWoven)
+      stacking && !moving.every(isInGround)
         ? document.objects
             .filter((o) => o.visible && !o.attachedTo && !carried.includes(o.id))
             .map((o) => o.id)

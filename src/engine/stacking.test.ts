@@ -7,6 +7,7 @@ import type { SceneObject } from '@/types/design';
 import { aquariumPresets, defaultAquarium, interior } from './aquarium/aquarium';
 import { buildLayout, layouts, stoneFamilies, woodFamilies } from './layouts/layouts';
 import { sinkDepth } from './objects/contact';
+import { isRooted } from './objects/attaching';
 import { createObject, extentsOf, heightAboveFloor } from './objects/objects';
 import {
   addToStack,
@@ -37,13 +38,15 @@ function expectApart(objects: SceneObject[], note = '') {
 }
 
 describe('stacking', () => {
-  it('rests every asset on every kind of base without sinking in', () => {
+  it('rests every asset but rooted plants on every kind of base without sinking in', () => {
     for (const base of ['dragon-stone', 'ohko-stone-slab', 'spider-wood', 'red-moor-wood-arch'])
       for (const { id } of assetCatalogue) {
-        if (id === base) continue;
+        if (id === base || isRooted(id)) continue;
         const objects = stack(make(base), make(id, 2, 1));
         expectApart(objects);
-        expect(heightAboveFloor(objects[1])).toBeGreaterThan(0.5);
+        // Long wood can stand on the floor with its branches over a low stone, touching nothing.
+        if (getAsset(id)!.category === 'driftwood' && !restsOn(id, objects)) continue;
+        expect(heightAboveFloor(objects[1]), `${id} on ${base}`).toBeGreaterThan(0.5);
         expect(restsOn(id, objects)?.id).toBe(base);
       }
   });

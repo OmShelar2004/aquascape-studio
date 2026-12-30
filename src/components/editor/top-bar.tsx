@@ -1,10 +1,13 @@
 'use client';
-import { Redo2, Undo2 } from 'lucide-react';
+import { Clapperboard, Redo2, Undo2 } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { Button, IconButton } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { projects } from '@/storage/browser-projects';
 import { useEditorStore, type SaveState } from '@/store/editor-store';
+import type { DesignDocument } from '@/types/design';
+import { FilmPlayer } from './film-player';
 
 const saveMessages: Record<SaveState, string> = {
   saved: `Saved in ${projects.location}`,
@@ -13,7 +16,9 @@ const saveMessages: Record<SaveState, string> = {
   unavailable: 'Not saved: this browser is blocking storage',
 };
 
-export function TopBar({ name }: { name: string }) {
+export function TopBar({ design }: { design: DesignDocument }) {
+  const [filming, setFilming] = useState(false);
+  const isEmpty = !design.objects.some((o) => o.visible);
   const saveState = useEditorStore((s) => s.saveState);
   const canUndo = useEditorStore((s) => s.history.past.length > 0);
   const canRedo = useEditorStore((s) => s.history.future.length > 0);
@@ -30,7 +35,7 @@ export function TopBar({ name }: { name: string }) {
       <h1 className="min-w-0 flex-1">
         <TextField
           label="Design name"
-          value={name}
+          value={design.name}
           onCommit={renameDesign}
           className="w-full max-w-80 truncate font-display text-lg"
         />
@@ -48,6 +53,15 @@ export function TopBar({ name }: { name: string }) {
       <IconButton label="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={redo}>
         <Redo2 size={18} />
       </IconButton>
+      <Button
+        disabled={isEmpty}
+        title={isEmpty ? 'Add something to the tank first' : 'Play slow, close shots of your tank'}
+        onClick={() => setFilming(true)}
+      >
+        <Clapperboard size={17} aria-hidden />
+        <span className="max-sm:sr-only">Cinematic</span>
+      </Button>
+      {filming && <FilmPlayer design={design} onClose={() => setFilming(false)} />}
     </header>
   );
 }

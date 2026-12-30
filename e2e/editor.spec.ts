@@ -120,7 +120,7 @@ test('searches, filters and previews', async ({ page }) => {
   await expect(page.getByText('Nothing matches')).toBeVisible();
   await page.getByRole('searchbox').fill('');
   await page.getByRole('button', { name: 'Wood', exact: true }).click();
-  await expect(library.getByRole('button', { name: /^Add / })).toHaveCount(10);
+  await expect(library.getByRole('button', { name: /^Add / })).toHaveCount(20);
   await page.getByRole('button', { name: 'Look closer at Red Moor Wood, arch' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('not a scan of a real piece')).toBeVisible();
@@ -338,7 +338,8 @@ test('fixes a plant to the spot pointed at, and moves it with its stone', async 
 
   // Dragged a little way up, it goes up by as much. Let it be drawn first.
   await settled(page);
-  const from = at(0, 14);
+  // On a leaf: there are gaps between them, through which the stone would be picked up.
+  const from = at(1, 14);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x, from.y - 4 * scale, { steps: 8 });
@@ -353,6 +354,27 @@ test('fixes a plant to the spot pointed at, and moves it with its stone', async 
   const after = (await settled(page)).objects;
   expect(after[1].position[0] - before[1].position[0]).toBeCloseTo(12, 1);
   expect(after[1].position[1]).toBeCloseTo(before[1].position[1], 1);
+  expect(problems).toEqual([]);
+});
+
+test('roots a plant in the ground in front of a stone, by drag and by click', async ({ page }) => {
+  await card(page, 'Dragon Stone, tall').click();
+  const { at } = await frontView(page);
+  await dragCard(page, 'Rotala, green', at(0, 9));
+  await page.mouse.up();
+  // A click straight after a drag is ignored, so wait until the drop has been saved.
+  const count = async () => (await saved(page)).objects.length;
+  await expect.poll(count).toBe(2);
+  await card(page, 'Monte Carlo, patch').click();
+  await expect.poll(count).toBe(3);
+  const { objects } = await saved(page);
+  expect(objects.map((o) => o.attachedTo)).toEqual([undefined, 'ground', 'ground']);
+  // Pointed at the stone, but it stands on the floor and not on top of it.
+  expect(objects[1].position[0]).toBeCloseTo(0, 0);
+  expect(objects[1].position[1]).toBeCloseTo(objects[1].dimensions[1] / 2, 0);
+  await page.getByRole('button', { name: 'Rotala', exact: true }).last().click();
+  const choices = page.getByRole('combobox', { name: 'Rests on' }).locator('option');
+  await expect(choices).toHaveCount(1);
   expect(problems).toEqual([]);
 });
 
@@ -589,5 +611,63 @@ test('lays sloped soil with a sand path, and drags pieces over it', async ({ pag
   design = await settled(page);
   expect(design.aquarium.substrate).toBeUndefined();
   expect(design.objects[0].position[1]).toBeLessThan(height);
+  expect(problems).toEqual([]);
+});
+
+test('plays a film of the tank without changing it', async ({ page }) => {
+  const button = page.getByRole('button', { name: 'Cinematic' });
+  await expect(button).toBeDisabled();
+  await card(page, 'Dragon Stone, tall').click();
+  const before = (await settled(page)).objects;
+  await button.click();
+  const film = page.getByRole('dialog', { name: 'Cinematic view' });
+  const picture = film.locator('canvas');
+  await expect(film.getByText('1 of ')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(film.getByText('2 of ')).toBeVisible();
+
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Space');
+  await expect(film.getByRole('button', { name: 'Play' })).toBeVisible();
+  await page.waitForTimeout(300);
+  const paused = await picture.screenshot();
+  await page.waitForTimeout(500);
+  expect((await picture.screenshot()).equals(paused)).toBe(true);
+  await film.getByRole('button', { name: 'Play' }).click();
+  await page.waitForTimeout(700);
+  expect((await picture.screenshot()).equals(paused)).toBe(false);
+
+  // The stone is still selected in the editor behind, where these would remove or turn it.
+  await picture.click();
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('.');
+  await page.keyboard.press('Escape');
+  await expect(film).toBeHidden();
+  expect((await saved(page)).objects).toEqual(before);
+  expect(problems).toEqual([]);
+});
+
+test('changes the background, keeps it after a reload, and undoes it', async ({ page }) => {
+  const swatches = page.getByRole('group', { name: 'Background' });
+  await expect(swatches.getByRole('button', { name: 'Misty green' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const canvas = page.locator('canvas');
+  const before = await canvas.screenshot();
+  await swatches.getByRole('button', { name: 'Black' }).click();
+  await expect.poll(async () => (await saved(page)).aquarium.background).toBe('black');
+  expect((await canvas.screenshot()).equals(before)).toBe(false);
+  await page.reload();
+  await expect(swatches.getByRole('button', { name: 'Black' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await swatches.getByRole('button', { name: 'Deep blue' }).click();
+  await page.keyboard.press('Control+z');
+  await expect(swatches.getByRole('button', { name: 'Black' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   expect(problems).toEqual([]);
 });

@@ -35,6 +35,8 @@ export const aquariumSchema = z.object({
   water: finite.nonnegative(),
   /** Missing when the floor is bare glass. */
   substrate: substrateSchema.optional(),
+  /** Colour of the film on the back glass. Missing in designs made before there was a choice. */
+  background: z.string().min(1).optional(),
 });
 
 export const sceneObjectSchema = z.object({
@@ -56,7 +58,7 @@ export const sceneObjectSchema = z.object({
    * `ground` means it stands in the substrate and weaves between other pieces.
    */
   attachedTo: z.string().min(1).optional(),
-  /** Centimetres that woven wood is held above where it would rest, or pushed in if negative. */
+  /** Centimetres that a rooted plant or woven wood is held above the ground, or pushed in if negative. */
   lift: finite.optional(),
   /** The group this object moves with. Groups don't nest. */
   groupId: z.string().min(1).optional(),

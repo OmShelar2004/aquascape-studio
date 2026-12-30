@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../src/types/design.ts';
-import { buildAnubias } from './plant.ts';
-import { buildRock, type RockStyle } from './rock.ts';
+import { buildRock, type RockForm, type RockStyle } from './rock.ts';
+import { plants } from './species.ts';
 import type { Surface } from './surface.ts';
 import { buildWood, createGrower, type Grower, type WoodStyle } from './wood.ts';
 
@@ -82,9 +82,9 @@ const elephant: RockStyle = {
 };
 
 const rock =
-  (style: RockStyle, seed: number): Recipe =>
+  (style: RockStyle, seed: number, form?: RockForm): Recipe =>
   (dimensions) =>
-    buildRock(style, seed, dimensions);
+    buildRock(style, seed, dimensions, form);
 
 const spider: WoodStyle = {
   dark: [62, 38, 24],
@@ -151,6 +151,26 @@ const burst = (
   }
 };
 
+/** Roots standing up from one foot and opening outwards. */
+const sprout = (g: Grower, arms: number, reach: number, radius: number, branches: number[]) => {
+  for (let i = 0; i < arms; i++) {
+    const angle = (i / arms) * Math.PI * 2 + g.random() * 0.6;
+    const out = 0.12 + g.random() * 0.3;
+    g.grow({
+      from: [Math.cos(angle) * radius, 0, Math.sin(angle) * radius],
+      heading: [Math.cos(angle) * out, 1, Math.sin(angle) * out],
+      length: reach * (0.65 + g.random() * 0.45),
+      radius: radius * (0.7 + g.random() * 0.4),
+      bend: 0.6,
+      rise: 0.25,
+      taper: 0.16,
+      flute: 0.12,
+      branches,
+      spread: 0.9,
+    });
+  }
+};
+
 const tree = (g: Grower, lean: number) => {
   const trunk = g.grow({
     from: [0, 0, 0],
@@ -196,23 +216,54 @@ export const recipes: Record<string, Recipe> = {
   'dragon-stone': rock(dragon, 11),
   'dragon-stone-tall': rock(dragon, 23),
   'dragon-stone-small': rock({ ...dragon, pits: 34 }, 37),
+  'dragon-stone-overhang': rock(dragon, 211, { taper: -0.55, lean: 0.3 }),
+  'dragon-stone-slab': rock(dragon, 223, { taper: 0.25 }),
   'seiryu-stone': rock(seiryu, 29),
   'seiryu-stone-peak': rock(seiryu, 43),
   'seiryu-stone-small': rock(seiryu, 59),
+  'seiryu-stone-leaning': rock(seiryu, 227, { taper: 0.6, lean: 0.55 }),
+  'seiryu-stone-flat': rock(seiryu, 229, { taper: 0.2 }),
   'ohko-stone': rock(ohko, 47),
   'ohko-stone-slab': rock(ohko, 61),
   'ohko-stone-small': rock(ohko, 73),
+  'ohko-stone-standing': rock(ohko, 233, { taper: 0.45, lean: 0.12 }),
+  'ohko-stone-saddle': rock(ohko, 239, { twin: 0.55 }),
   'lava-rock': rock(lava, 83),
   'lava-rock-tall': rock(lava, 97),
   'lava-rock-small': rock({ ...lava, holes: { spacing: 0.17, depth: 0.05 } }, 101),
+  'lava-rock-arch': rock(lava, 241, { arch: 1 }),
+  'lava-rock-flat': rock(lava, 251, { taper: 0.2 }),
   'black-lava-stone': rock(blackLava, 113),
   'black-lava-stone-peak': rock(blackLava, 127),
   'black-lava-stone-small': rock({ ...blackLava, holes: { spacing: 0.2, depth: 0.04 } }, 139),
+  'black-lava-stone-leaning': rock(blackLava, 257, { taper: 0.55, lean: 0.5 }),
+  'black-lava-stone-slab': rock(blackLava, 263, { taper: 0.2 }),
   'elephant-skin-stone': rock(elephant, 149),
   'elephant-skin-stone-tall': rock(elephant, 157),
   'elephant-skin-stone-small': rock({ ...elephant, creases: { spacing: 0.24, depth: 0.03 } }, 167),
+  'elephant-skin-stone-twin': rock(elephant, 269, { twin: 0.6, taper: 0.2 }),
+  'elephant-skin-stone-flat': rock(elephant, 271, { taper: 0.2 }),
   'spider-wood': wood(spider, 5, (g) => burst(g, 8, 11, 1.05, 1.15, [3, 2], 0.9)),
   'spider-wood-wide': wood(spider, 19, (g) => burst(g, 9, 12, 1.15, 1.55, [3, 2], 0.7)),
+  'spider-wood-tall': wood(spider, 307, (g) => sprout(g, 6, 23, 1.3, [3, 2])),
+  'spider-wood-root': wood(spider, 311, (g) => {
+    for (const [heading, length] of [
+      [[1, 0.25, 0.15], 26],
+      [[0.8, 0.7, -0.5], 17],
+      [[-0.7, 0.3, 0.5], 11],
+    ] as [Vec3, number][])
+      g.grow({
+        from: [-8, 0, 0],
+        heading,
+        length,
+        radius: 1.5,
+        bend: 0.7,
+        taper: 0.16,
+        flute: 0.1,
+        branches: [4, 2],
+        spread: 1.5,
+      });
+  }),
   'malaysian-driftwood': wood(malaysian, 31, (g) => {
     g.grow({
       from: [-14, 1, 0],
@@ -261,6 +312,50 @@ export const recipes: Record<string, Recipe> = {
       });
     }
   }),
+  'malaysian-driftwood-forked': wood(malaysian, 313, (g) => {
+    g.grow({
+      from: [-15, 0.5, 0],
+      heading: [1, 0.15, 0],
+      length: 17,
+      radius: 3.4,
+      bend: 0.3,
+      taper: 0.75,
+      flute: 0.22,
+    });
+    for (const heading of [
+      [1, 0.75, 0.45],
+      [1, 0.15, -0.6],
+    ] as Vec3[])
+      g.grow({
+        from: [0, 2, 0],
+        heading,
+        length: 18,
+        radius: 2.6,
+        bend: 0.45,
+        taper: 0.3,
+        flute: 0.2,
+        branches: [2],
+        spread: 1.2,
+      });
+  }),
+  'malaysian-driftwood-low': wood(malaysian, 317, (g) => {
+    for (const [z, turn] of [
+      [-2.5, 0.12],
+      [2, -0.2],
+    ])
+      g.grow({
+        from: [-12, 0, z],
+        heading: [1, 0.06, turn],
+        length: 24,
+        radius: 2.7,
+        bend: 0.45,
+        rise: 0,
+        taper: 0.4,
+        flute: 0.24,
+        branches: [1],
+        spread: 0.5,
+      });
+  }),
   'branch-wood': wood(pale, 53, (g) => {
     g.grow({
       from: [-17, 0, 0],
@@ -297,6 +392,37 @@ export const recipes: Record<string, Recipe> = {
       spread: 1.35,
     });
   }),
+  'branch-wood-upright': wood(pale, 331, (g) => {
+    for (const heading of [
+      [0.15, 1, 0.1],
+      [-0.5, 1, -0.3],
+      [0.7, 0.9, -0.1],
+    ] as Vec3[])
+      g.grow({
+        from: [0, 0, 0],
+        heading,
+        length: 27,
+        radius: 1.4,
+        bend: 0.45,
+        rise: 0.35,
+        taper: 0.2,
+        flute: 0.08,
+        branches: [4, 2],
+        spread: 1.3,
+      });
+  }),
+  'branch-wood-small': wood(pale, 337, (g) => {
+    g.grow({
+      from: [-10, 0, 0],
+      heading: [1, 0.3, 0.1],
+      length: 20,
+      radius: 0.95,
+      bend: 0.55,
+      taper: 0.25,
+      branches: [4, 2],
+      spread: 1.5,
+    });
+  }),
   'red-moor-wood': wood(redMoor, 71, (g) => burst(g, 7, 13, 1.7, 1.3, [2, 2], 0.6)),
   'red-moor-wood-arch': wood(redMoor, 79, (g) => {
     const span: Vec3[] = [
@@ -326,7 +452,32 @@ export const recipes: Record<string, Recipe> = {
         branches: [2, 1],
       });
   }),
+  'red-moor-wood-tall': wood(redMoor, 347, (g) => sprout(g, 5, 27, 2, [3, 1])),
+  'red-moor-wood-reaching': wood(redMoor, 349, (g) => {
+    for (const [heading, length] of [
+      [[1, 0.5, 0.1], 32],
+      [[0.9, 0.15, 0.6], 22],
+      [[0.6, 1, -0.4], 18],
+      [[-0.9, 0.1, -0.3], 12],
+    ] as [Vec3, number][])
+      g.grow({
+        from: [-12, 0, 0],
+        heading,
+        length,
+        radius: 2.1,
+        bend: 0.6,
+        taper: 0.18,
+        flute: 0.12,
+        branches: [3, 1],
+        spread: 1.4,
+      });
+  }),
   'bonsai-driftwood': wood(bonsai, 89, (g) => tree(g, 0.15)),
   'bonsai-driftwood-leaning': wood(bonsai, 103, (g) => tree(g, 0.75)),
-  anubias: () => buildAnubias(3),
+  'bonsai-driftwood-small': wood(bonsai, 353, (g) => tree(g, -0.3)),
+  'bonsai-driftwood-twin': wood(bonsai, 359, (g) => {
+    tree(g, 0.6);
+    tree(g, -0.7);
+  }),
+  ...plants,
 };

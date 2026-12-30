@@ -11,7 +11,14 @@ import {
   type History,
 } from '@/engine/history/history';
 import { buildLayout, getLayout, type LayoutOptions } from '@/engine/layouts/layouts';
-import { attachedAt, canWeave, followHosts, woven } from '@/engine/objects/attaching';
+import {
+  attachedAt,
+  followHosts,
+  goesInGround,
+  GROUND,
+  inGround,
+  rerooted,
+} from '@/engine/objects/attaching';
 import {
   duplicateObjects,
   groupObjects,
@@ -265,7 +272,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
       const sideways = place(object, { rotation: [0, 90, 0] }, aquarium);
       const placed =
         findRoom(object, objects, aquarium) ?? findRoom(sideways, objects, aquarium) ?? object;
-      get().addObject(canWeave(placed) ? woven(placed) : placed);
+      get().addObject(goesInGround(placed) ? inGround(placed) : placed);
     },
 
     addObject: (object) => {
@@ -381,7 +388,10 @@ export const useEditorStore = create<EditorState>((set, get) => {
         const object = objects.find((o) => o.id === id);
         if (!asset || !object || object.locked) return null;
         const swapped: SceneObject = { ...object, assetId, dimensions: [...asset.dimensions] };
-        const next = place(swapped, { position: object.position }, aquarium);
+        const isFixed = object.attachedTo && object.attachedTo !== GROUND;
+        const next = isFixed
+          ? rerooted(object, swapped, aquarium)
+          : place(swapped, { position: object.position }, aquarium);
         return settleIfPossible(
           objects,
           objects.map((o) => (o === object ? next : o)),

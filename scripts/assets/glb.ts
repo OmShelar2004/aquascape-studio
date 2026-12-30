@@ -44,12 +44,15 @@ export async function writeGlb(
       .createTexture(label)
       .setMimeType('image/webp')
       .setImage(
-        await sharp(map.data, { raw: { width: map.width, height: map.height, channels: 3 } })
+        await sharp(map.data, {
+          raw: { width: map.width, height: map.height, channels: map.channels ?? 3 },
+        })
           .webp({ quality, effort: 6 })
           .toBuffer(),
       );
   if (surface.albedo) material.setBaseColorTexture(await image(surface.albedo, 'colour', 80));
   if (surface.normalMap) material.setNormalTexture(await image(surface.normalMap, 'normal', 82));
+  if (surface.cutout) material.setAlphaMode('MASK').setAlphaCutoff(0.5);
   const wrap = surface.tiled ? 10497 : 33071;
   for (const info of [material.getBaseColorTextureInfo(), material.getNormalTextureInfo()])
     info?.setWrapS(wrap).setWrapT(wrap);

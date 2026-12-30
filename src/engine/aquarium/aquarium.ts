@@ -84,11 +84,13 @@ export function resizeAquarium(current: Aquarium, patch: Partial<Aquarium>): Aqu
       ? patch.water
       : maxWater(next) - headroom;
   const substrate = 'substrate' in patch ? patch.substrate : current.substrate;
+  const background = patch.background ?? current.background;
   const inside = { length: next.length - 2 * next.glass, height: maxWater(next) };
   return {
     ...next,
     water: Number(clamp(water, 0, maxWater(next)).toFixed(2)),
     ...(substrate && { substrate: fitSubstrate(substrate, inside) }),
+    ...(background && { background }),
   };
 }
 

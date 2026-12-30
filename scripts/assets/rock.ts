@@ -28,6 +28,18 @@ export type RockStyle = {
   roughness: number;
 };
 
+/** Bends the whole rock into a less regular outline. Each is 0 for none, up to about 1. */
+export type RockForm = {
+  /** Narrows towards the top, or towards the bottom if negative. */
+  taper?: number;
+  /** Tips the top to one side. */
+  lean?: number;
+  /** Splits the top into two peaks. */
+  twin?: number;
+  /** Opens a gap underneath, leaving a foot at each end. */
+  arch?: number;
+};
+
 const GRID = 44;
 const CELL = 512;
 const GUTTER = 16;
@@ -72,7 +84,22 @@ const faces: [Vec3, Vec3, Vec3][] = [
  * Builds a rock from one surface function sampled twice: coarsely for the mesh, and at every
  * texture pixel for the colour and normal maps. The fine detail therefore lines up with the shape.
  */
-export function buildRock(style: RockStyle, seed: number, dimensions: Vec3): Surface {
+export function buildRock(
+  style: RockStyle,
+  seed: number,
+  dimensions: Vec3,
+  { taper = 0, lean = 0, twin = 0, arch = 0 }: RockForm = {},
+): Surface {
+  const half = dimensions.map((d) => d / 2) as Vec3;
+  const formed = (p: Vec3): Vec3 => {
+    let [x, y, z] = [p[0] / half[0], p[1] / half[1], p[2] / half[2]];
+    const narrow = 1 - 0.5 * taper * Math.max(-1, Math.min(1, y));
+    [x, z] = [x * narrow, z * narrow];
+    if (y > 0) y *= 1 - twin * Math.exp(-(((x - 0.12) / 0.3) ** 2));
+    const open = arch * Math.exp(-(((x + 0.06) / 0.45) ** 4)) * (1 - smoothstep(-0.5, 0.1, y));
+    y += open * (0.3 - y);
+    return [(x + lean * y) * half[0], y * half[1], z * half[2]];
+  };
   const random = seededRandom(seed);
   const mean = (dimensions[0] + dimensions[1] + dimensions[2]) / 3;
   const stretch = dimensions.map((d) => d / mean) as Vec3;
@@ -191,7 +218,7 @@ export function buildRock(style: RockStyle, seed: number, dimensions: Vec3): Sur
     const k = (found.r * mean) / 2;
     return {
       ...found,
-      p: [d[0] * k * stretch[0], d[1] * k * stretch[1], d[2] * k * stretch[2]] as Vec3,
+      p: formed([d[0] * k * stretch[0], d[1] * k * stretch[1], d[2] * k * stretch[2]]),
     };
   };
 

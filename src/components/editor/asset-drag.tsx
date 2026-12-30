@@ -2,7 +2,7 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { AssetDefinition } from '@/assets/catalogue';
 import { thumbnailUrl } from '@/assets/models';
-import { attachedAt, canWeave, GROUND, isEpiphyte, woven } from '@/engine/objects/attaching';
+import { attachedAt, goesInGround, GROUND, inGround, isEpiphyte } from '@/engine/objects/attaching';
 import { createObject } from '@/engine/objects/objects';
 import { addToStack } from '@/engine/objects/stacking';
 import { useDragStore } from '@/store/drag-store';
@@ -44,8 +44,8 @@ export function startAssetDrag(event: ReactPointerEvent, asset: AssetDefinition)
             at.on?.point ?? [at.across, 0, at.forward],
             design.aquarium,
           )
-        : created && canWeave(created)
-          ? woven(created)
+        : created && goesInGround(created)
+          ? inGround(created)
           : created;
     const { stacking } = useEditorStore.getState();
     // Shown where it would come to rest, on top of or beside what is already there.

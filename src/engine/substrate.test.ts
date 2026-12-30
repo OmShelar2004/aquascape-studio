@@ -1,3 +1,4 @@
+import { getBackground } from '@/assets/backgrounds';
 import { describe, expect, it } from 'vitest';
 import { assetCatalogue } from '@/assets/catalogue';
 import { designDocumentSchema, type Aquarium } from '@/types/design';
@@ -18,6 +19,20 @@ const withSoil = (a: Aquarium, path = false) =>
   resizeAquarium(a, { substrate: { ...slope, ...(path && { path: defaultPath(a) }) } });
 const tank = withSoil(defaultAquarium);
 const { min, max } = interior(tank);
+
+describe('background', () => {
+  it('stays when the tank changes, and is absent until one is chosen', () => {
+    expect(resizeAquarium(defaultAquarium, { length: 90 })).not.toHaveProperty('background');
+    const black = resizeAquarium(defaultAquarium, { background: 'black' });
+    expect(resizeAquarium(black, aquariumPresets[4].aquarium).background).toBe('black');
+    expect(resizeAquarium(black, { substrate: undefined }).background).toBe('black');
+  });
+
+  it('falls back to the first for designs without one or with one it does not know', () => {
+    expect(getBackground().id).toBe('mist');
+    expect(getBackground('from-the-future').id).toBe('mist');
+  });
+});
 
 describe('substrate', () => {
   it('slopes evenly from the front glass to the back', () => {

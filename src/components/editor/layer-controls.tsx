@@ -2,6 +2,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { isRooted } from '@/engine/objects/attaching';
 import { layersAt, restsOn } from '@/engine/objects/stacking';
 import { useEditorStore } from '@/store/editor-store';
 import type { Aquarium, SceneObject } from '@/types/design';
@@ -46,7 +47,7 @@ export function LayerControls({
           )}
           <option value={FLOOR}>{aquarium.substrate ? 'Substrate' : 'Tank floor'}</option>
           {objects
-            .filter((other) => other.id !== o.id && !other.attachedTo)
+            .filter((other) => !isRooted(o.assetId) && other.id !== o.id && !other.attachedTo)
             .map((other) => (
               <option key={other.id} value={other.id}>
                 {other.name}

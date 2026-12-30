@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { letLightThrough } from '../../src/editor/3d/leaf-light.ts';
 
 const renderer = new THREE.WebGLRenderer({
   alpha: true,
@@ -25,6 +26,7 @@ async function photograph(path: string) {
   model.traverse((o) => {
     if (/^LOD[1-9]/.test(o.name)) o.visible = false;
   });
+  if (path.includes('/plants/')) letLightThrough(model);
   scene.add(model);
   // Fit what the camera sees, so long wood and tall stone both fill the picture.
   const direction = new THREE.Vector3(0.5, 0.36, 1).normalize();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SceneObject, Vec3 } from '@/types/design';
 import { defaultAquarium, resizeAquarium } from './aquarium/aquarium';
-import { attachedAt, isWoven, woven } from './objects/attaching';
+import { attachedAt, inGround, isWoven } from './objects/attaching';
 import { createObject, heightAboveFloor } from './objects/objects';
 import { placeInStack, restsOn, setWoven, settle, unlock } from './objects/stacking';
 
@@ -14,7 +14,7 @@ const make = (assetId: string, across = 0): SceneObject => ({
   ...createObject(assetId, [], tank, { across, forward: 0 })!,
   id: assetId,
 });
-const start = settle([make('dragon-stone'), woven(make('branch-wood', 4))], tank);
+const start = settle([make('dragon-stone'), inGround(make('branch-wood', 4))], tank);
 const [stone, wood] = start;
 const get = (objects: SceneObject[], id: string) => objects.find((o) => o.id === id)!;
 const move = (objects: SceneObject[], id: string, by: Vec3) =>

@@ -1,7 +1,16 @@
 import { interior } from '@/engine/aquarium/aquarium';
 import { groundAt } from '@/engine/aquarium/substrate';
 import type { Aquarium, SceneObject, Vec3 } from '@/types/design';
-import { canWeave, detached, followHosts, GROUND, isWoven, woven } from './attaching';
+import {
+  canWeave,
+  detached,
+  followHosts,
+  GROUND,
+  inGround,
+  isInGround,
+  isRooted,
+  isWoven,
+} from './attaching';
 import { averageUnder, restingGap, sharesFloor } from './contact';
 import { extentsOf, place, type Placement } from './objects';
 
@@ -72,9 +81,9 @@ export function settle(objects: SceneObject[], aquarium?: Aquarium): SceneObject
   return all.every((o, i) => o === objects[i]) ? objects : all;
 }
 
-/** Keeps an object at the height it is at: woven wood by its lift, anything else by being held up. */
+/** Keeps an object at the height it is at: what stands in the ground by its lift, the rest by being held up. */
 export const heldThere = (o: SceneObject, aquarium: Aquarium): SceneObject =>
-  isWoven(o)
+  isInGround(o)
     ? { ...o, lift: o.position[1] - supportFor(o, [], aquarium).height }
     : { ...(o.attachedTo === GROUND ? detached(o) : o), raised: undefined };
 
@@ -90,7 +99,7 @@ export function setWoven(
   if (on)
     return settleIfPossible(
       objects,
-      objects.map((o) => (isChanged(o) ? woven(o) : o)),
+      objects.map((o) => (isChanged(o) ? inGround(o) : o)),
       aquarium,
     );
   const rest = objects.filter((o) => !isChanged(o));
@@ -105,7 +114,7 @@ export function unlock(objects: SceneObject[], ids: string[], aquarium: Aquarium
     const free = { ...o, locked: false };
     const { height } = supportFor(o, objects.slice(0, i), aquarium);
     const isThrough = canWeave(o) && !o.attachedTo && height > o.position[1] + TOLERANCE;
-    return isThrough ? heldThere(woven(free), aquarium) : free;
+    return isThrough ? heldThere(inGround(free), aquarium) : free;
   });
 }
 
@@ -280,8 +289,8 @@ export function placeInStack(
   if (!object || object.locked) return null;
   let next = place(object, change, aquarium);
   const isVertical = Math.abs(next.position[1] - object.position[1]) > 1e-4;
-  if (isVertical && change.position && isWoven(object)) next = heldThere(next, aquarium);
-  if (object.attachedTo && (isWoven(object) || object.attachedTo !== GROUND || !isVertical))
+  if (isVertical && change.position && isInGround(object)) next = heldThere(next, aquarium);
+  if (object.attachedTo && (isInGround(object) || object.attachedTo !== GROUND || !isVertical))
     return settleIfPossible(
       objects,
       objects.map((o) => (o.id === id ? next : o)),
@@ -330,6 +339,8 @@ export function putOn(
   const base = objects.find((o) => o.id === onId);
   if (!object || object.locked || (onId !== null && !base) || id === onId) return null;
   const rest = objects.filter((o) => o.id !== id);
+  if (isRooted(object.assetId))
+    return base ? null : settleIfPossible(objects, [...rest, inGround(object)], aquarium);
   let next: SceneObject = { ...detached(object), raised: false };
   if (!base) return settleIfPossible(objects, [next, ...rest], aquarium);
   if (!sharesFloor(object, base)) {

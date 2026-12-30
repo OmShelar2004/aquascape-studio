@@ -4,9 +4,9 @@ import type { Aquarium, SceneObject, Vec3 } from '@/types/design';
 import { place } from './objects';
 
 /**
- * Plants aren't solid. One can be fixed to an exact spot on stone or wood, or rooted in the
- * ground, and its leaves may pass through what is around it. Wood can be woven: it stands in the
- * ground and its branches pass between stones. Neither holds anything up.
+ * Plants aren't solid. Some can be fixed to an exact spot on stone or wood; the others only root
+ * in the ground. Their leaves may pass through what is around them. Wood can be woven: it stands
+ * in the ground and its branches pass between stones. None of these hold anything up.
  */
 
 /** `attachedTo` for a plant rooted in the ground instead of fixed to a piece. */
@@ -17,9 +17,16 @@ const ROOT_DEPTH = 0.3;
 /** Plants that grow fixed to stone or wood. */
 export const isEpiphyte = (assetId: string) => getAsset(assetId)?.growth?.epiphyte ?? false;
 
+/** Plants that only grow in the ground. */
+export const isRooted = (assetId: string) => getAsset(assetId)?.growth?.epiphyte === false;
+
 export const canWeave = (o: Pick<SceneObject, 'category'>) => o.category === 'driftwood';
 export const isWoven = (o: SceneObject) => canWeave(o) && o.attachedTo === GROUND;
-export const woven = (o: SceneObject): SceneObject => ({
+/** Pieces that stand in the ground among the others when added, and never climb on to them. */
+export const goesInGround = (o: Pick<SceneObject, 'assetId' | 'category'>) =>
+  canWeave(o) || isRooted(o.assetId);
+export const isInGround = (o: SceneObject) => goesInGround(o) && o.attachedTo === GROUND;
+export const inGround = (o: SceneObject): SceneObject => ({
   ...detached(o),
   attachedTo: GROUND,
   raised: false,
@@ -55,6 +62,12 @@ export function attachedAt(
   const offset = toRoot(plant);
   const position = point.map((v, i) => v - offset[i] - (i === 1 ? ROOT_DEPTH : 0)) as Vec3;
   return { ...place(plant, { position }, aquarium), attachedTo: to, raised: false };
+}
+
+/** Keeps the base of a fixed plant where it was after its shape or size has changed. */
+export function rerooted(before: SceneObject, after: SceneObject, aquarium: Aquarium): SceneObject {
+  const [root, offset] = [rootOf(before), toRoot(after)];
+  return place(after, { position: root.map((v, i) => v - offset[i]) as Vec3 }, aquarium);
 }
 
 const isMoved = (a: SceneObject, b: SceneObject) =>

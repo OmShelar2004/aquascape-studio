@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { backgroundStops, getBackground } from '@/assets/backgrounds';
 import { maxWater } from '@/engine/aquarium/aquarium';
 import type { Aquarium } from '@/types/design';
 import { cmToM } from '@/utils/units';
@@ -26,22 +27,31 @@ function Panel({ position, size }: { position: THREE.Vector3Tuple; size: THREE.V
 }
 
 /** Lit film on the back glass. Single-sided, so the tank stays open when seen from behind. */
-function Backdrop({ width, height, z }: { width: number; height: number; z: number }) {
+function Backdrop({
+  id,
+  width,
+  height,
+  z,
+}: {
+  id?: string;
+  width: number;
+  height: number;
+  z: number;
+}) {
+  const { colours } = getBackground(id);
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 4;
     canvas.height = 256;
     const context = canvas.getContext('2d')!;
     const gradient = context.createLinearGradient(0, 0, 0, 256);
-    gradient.addColorStop(0, '#dfeae0');
-    gradient.addColorStop(0.55, '#a9c5bb');
-    gradient.addColorStop(1, '#5d8178');
+    colours.forEach((colour, i) => gradient.addColorStop(backgroundStops[i], colour));
     context.fillStyle = gradient;
     context.fillRect(0, 0, 4, 256);
     const result = new THREE.CanvasTexture(canvas);
     result.colorSpace = THREE.SRGBColorSpace;
     return result;
-  }, []);
+  }, [colours]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <mesh position={[0, height / 2, z]}>
@@ -82,7 +92,7 @@ export function Tank({ aquarium }: { aquarium: Aquarium }) {
 
       <SubstrateMesh aquarium={aquarium} />
 
-      <Backdrop width={innerL} height={inner} z={-innerW / 2 + 0.0005} />
+      <Backdrop id={aquarium.background} width={innerL} height={inner} z={-innerW / 2 + 0.0005} />
 
       <Panel position={[0, (inner - g) / 2, W / 2 - g / 2]} size={[L, inner + g, g]} />
       <Panel position={[0, (inner - g) / 2, -W / 2 + g / 2]} size={[L, inner + g, g]} />

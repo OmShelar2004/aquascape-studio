@@ -8,8 +8,10 @@ export type Surface = {
   /** Linear RGB multipliers. */
   colors?: Float32Array<ArrayBuffer>;
   indices: Uint32Array<ArrayBuffer>;
-  /** RGB pixels. */
-  albedo?: { width: number; height: number; data: Uint8Array };
+  /** RGB pixels, or RGBA if there are 4 channels. */
+  albedo?: { width: number; height: number; data: Uint8Array; channels?: 3 | 4 };
+  /** Pixels that are less than half opaque aren't drawn. */
+  cutout?: boolean;
   normalMap?: { width: number; height: number; data: Uint8Array };
   roughness: number;
   doubleSided?: boolean;

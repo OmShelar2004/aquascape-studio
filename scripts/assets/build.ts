@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { assetCatalogue } from '../../src/assets/catalogue.ts';
+import type { AssetCategory } from '../../src/types/design.ts';
 import { measureGlb, writeGlb } from './glb.ts';
 import { recipes } from './recipes.ts';
 import { writeShapes } from './shapes.ts';
@@ -39,7 +40,11 @@ for (const asset of selected) {
     const stretch = fitTo(surface, asset.dimensions);
     note = `stretch ${stretch.map((s) => (s / Math.cbrt(stretch[0] * stretch[1] * stretch[2])).toFixed(2)).join(' ')}`;
     await mkdir(dirname(file), { recursive: true });
-    const budget: [number, number] = asset.category === 'hardscape' ? [6000, 1000] : [14000, 3000];
+    const budgets: Partial<Record<AssetCategory, [number, number]>> = {
+      hardscape: [6000, 1000],
+      plants: [26000, 6000],
+    };
+    const budget = budgets[asset.category] ?? [14000, 3000];
     await writeGlb(file, asset.id, surface, asset.source, budget);
   }
   if (!existsSync(file)) throw new Error(`${asset.id}: no model at public${asset.modelPath}`);

@@ -1,60 +1,19 @@
 'use client';
-import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas, type ThreeEvent } from '@react-three/fiber';
 import { useRef, useState } from 'react';
 import type * as THREE from 'three';
 import { useEditorStore, type CameraView } from '@/store/editor-store';
-import type { Aquarium, DesignDocument } from '@/types/design';
-import { cmToM } from '@/utils/units';
+import type { DesignDocument } from '@/types/design';
 import { CameraRig } from './camera-rig';
 import { DropGhost } from './drop-ghost';
 import { Gizmo } from './gizmo';
+import { Lighting } from './lighting';
 import { NudgeKeys } from './nudge-keys';
 import { DRAG_THRESHOLD } from './piece-drag';
 import { Rulers } from './rulers';
 import { DraggablePiece, SceneObjectMesh, SelectionBox } from './scene-object';
 import { SelectionGizmo } from './selection-gizmo';
 import { Tank } from './tank';
-
-function Lighting({ aquarium }: { aquarium: Aquarium }) {
-  const reach = cmToM(Math.max(aquarium.length, aquarium.width, aquarium.height)) * 0.85;
-  return (
-    <>
-      <hemisphereLight color="#eef6ea" groundColor="#5a4b38" intensity={1.1} />
-      <directionalLight
-        key={reach}
-        position={[reach * 0.5, reach * 2.4, reach * 0.9]}
-        intensity={2.6}
-        color="#fff6e6"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.002}
-        shadow-camera-left={-reach}
-        shadow-camera-right={reach}
-        shadow-camera-top={reach}
-        shadow-camera-bottom={-reach}
-        shadow-camera-far={reach * 5}
-      />
-      {/* Built from simple shapes, so no environment image has to be downloaded. */}
-      <Environment resolution={128} frames={1}>
-        <Lightformer
-          position={[0, 4, 1]}
-          scale={[6, 1.4, 1]}
-          rotation-x={Math.PI / 2}
-          intensity={2}
-        />
-        <Lightformer
-          position={[-5, 1.5, 2]}
-          scale={[1.2, 4, 1]}
-          rotation-y={Math.PI / 2}
-          intensity={1}
-        />
-        <Lightformer position={[4, 1, 5]} scale={[1, 3, 1]} rotation-y={Math.PI} intensity={0.7} />
-      </Environment>
-    </>
-  );
-}
 
 const NONE: string[] = [];
 

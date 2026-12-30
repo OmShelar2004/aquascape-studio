@@ -12,7 +12,7 @@ import { readGlb } from './glb.ts';
 /** Furthest the simplified surface may stray, as a share of the model's size. */
 const ERROR = 0.02;
 
-async function shapeOf(path: string, dimensions: number[], triangles: number) {
+async function shapeOf(path: string, dimensions: number[], triangles: number, error: number) {
   const document = await readGlb(path);
   const corners = new Map<string, number>();
   const points: number[] = [];
@@ -45,7 +45,7 @@ async function shapeOf(path: string, dimensions: number[], triangles: number) {
     new Float32Array(points),
     3,
     Math.min(indices.length, triangles * 3),
-    ERROR,
+    error,
   );
   const used = [...new Set(simple)];
   const renumbered = new Map(used.map((old, i) => [old, i]));
@@ -65,11 +65,16 @@ export async function writeShapes(root: string) {
   await MeshoptSimplifier.ready;
   const shapes: Record<string, Awaited<ReturnType<typeof shapeOf>>> = {};
   for (const asset of assetCatalogue) {
-    const budget = asset.category === 'hardscape' ? 400 : 900;
+    // Nothing rests on a rooted plant, so a rough shape will do. Other plants touch what they grow
+    // on with thin leaves, which vanish from a coarse one.
+    const isRooted = asset.growth?.epiphyte === false;
+    const budgets = { hardscape: 400, plants: 1800 } as Partial<Record<string, number>>;
+    const budget = isRooted ? 200 : (budgets[asset.category] ?? 900);
     shapes[asset.id] = await shapeOf(
       resolve(root, `public${asset.modelPath}`),
       asset.dimensions,
       budget,
+      isRooted ? 0.12 : asset.category === 'plants' ? ERROR / 2 : ERROR,
     );
   }
   const file = resolve(root, 'src/assets/shapes.json');
